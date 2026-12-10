@@ -2065,6 +2065,18 @@ async function pkbInit(){
   const sdk=await loadPikabu(); if(!sdk) return;
   PKB.sdk=sdk; window.PKB=PKB;
   if(sdk.storage) pkbCloudMerge(sdk);
+  // Preloader ad (only before gameStarted, mobile)
+  try{
+    if(sdk.ads && sdk.ads.preloader){
+      const can = await sdk.ads.preloader.canShow();
+      if(can){
+        // pause intro video if playing
+        try{ const v=document.getElementById('introV'); if(v && !v.paused) v.pause(); }catch(e){}
+        await sdk.ads.preloader.show();
+        try{ const v=document.getElementById('introV'); if(v && v.paused && !introDone) v.play().catch(()=>{}); }catch(e){}
+      }
+    }
+  }catch(e){ console.warn('preloader',e); }
   try{ sdk.on && sdk.on('storageSaveError',e=>console.warn('pkb save',e)); }catch(e){}
   document.addEventListener('visibilitychange',()=>{ if(document.hidden && PKB.cloudReady){ try{ sdk.storage.flush(); }catch(e){} } });
   if(introDone && !PKB.started){ PKB.started=true; try{ sdk.gameStarted(); }catch(e){} }
